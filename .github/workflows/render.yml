@@ -7,7 +7,7 @@ on:
     types: [render]
   push:
     paths:
-      - "tests/job.json"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:
