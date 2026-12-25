@@ -87,31 +87,33 @@ def group_sung_lines(aligned):
     Suno marks a new line with a newline inside the word text
     (e.g. "[Verse]\\nWaggin'"). Returns [{text, start, end}].
     """
-    groups, cur = [], None
+    # Kie/Suno tokens are often syllables ("हा", "थ ") with a space after a
+    # finished word, and a newline either before the first word of a line
+    # ("[Verse]\nWaggin'") or after the last one ("है\n"). Join tokens as-is
+    # and close a line at every newline.
+    groups = []
+    cur = {"raw": "", "start": None, "end": None}
+
+    def close():
+        if clean(cur["raw"]) and cur["start"] is not None:
+            groups.append({"text": clean(cur["raw"]), "start": cur["start"], "end": cur["end"]})
+        cur.update(raw="", start=None, end=None)
+
     for w in aligned:
         raw = w.get("word", "")
         s, e = word_start(w), word_end(w)
         if s is None:
             continue
-        if w.get("success") is False:
-            # word Suno could not place; keep its text, trust its times less
-            pass
-        starts_new = cur is None or "\n" in raw
-        # text after the last newline belongs to the new line
-        text = raw.split("\n")[-1] if "\n" in raw else raw
-        text = clean(text)
-        if starts_new:
-            if cur and cur["text"]:
-                groups.append(cur)
-            cur = {"text": "", "start": s, "end": e if e is not None else s}
-        if text:
-            if not cur["text"]:
-                cur["start"] = s
-            cur["text"] = (cur["text"] + " " + text).strip()
-        if e is not None:
-            cur["end"] = max(cur["end"], e)
-    if cur and cur["text"]:
-        groups.append(cur)
+        pieces = raw.split("\n")
+        for i, piece in enumerate(pieces):
+            if i > 0:
+                close()
+            if clean(piece):
+                if cur["start"] is None:
+                    cur["start"] = s
+                cur["raw"] += piece
+                cur["end"] = e if e is not None else s
+    close()
     return groups
 
 
