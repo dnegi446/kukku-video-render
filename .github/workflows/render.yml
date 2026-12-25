@@ -86,6 +86,8 @@ jobs:
               "job_id": job.get("job_id"),
               "row": job.get("row"),
               "release_url": rel["url"],
+              "release_id": subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{os.environ['TAG']}", "--jq", ".id"]).decode().strip(),
+              "video_url": f"https://github.com/{repo}/releases/download/{os.environ['TAG']}/{video}",
               "video_asset_api": api_url(video),
               "check_image_asset_api": api_url(sheet),
               "duration": report["duration"],

@@ -177,7 +177,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Kids,{FONT_NAME},96,&H00FFFFFF,&H00FFFFFF,&H006A1B9A,&H64000000,-1,0,0,0,100,100,0,0,1,8,4,8,70,70,250,1
+Style: Kids,{FONT_NAME},124,&H00FFFFFF,&H00FFFFFF,&H006A1B9A,&H64000000,-1,0,0,0,100,100,0,0,1,10,5,8,60,60,230,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
