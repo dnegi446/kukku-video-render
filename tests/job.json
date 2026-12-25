@@ -1,5 +1,5 @@
 {
- "job_id": "test_handwash_synthetic_timing",
+ "job_id": "test_handwash_v2",
  "audio_url": "https://tempfile.aiquickdraw.com/r/f43d8ad4-d68f-465f-b6a2-d9293d93f52d.mp3",
  "lines": [
   "हाथ धोना ज़रूरी है",
@@ -281,5 +281,16 @@
    "endS": 38.54
   }
  ],
- "max_seconds": 38
+ "max_seconds": 38,
+ "title": "हाथ धोना ज़रूरी है | Hand Washing Song for Kids",
+ "screen_texts": [
+  "WASH",
+  "SOAP",
+  "RUB",
+  "20 SEC",
+  "RINSE",
+  "DRY",
+  "CLEAN",
+  "1 2"
+ ]
 }

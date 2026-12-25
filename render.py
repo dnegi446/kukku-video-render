@@ -169,7 +169,12 @@ def ass_time(t):
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-def write_ass(scenes, path):
+def pop_times(scenes, intro):
+    """When each scene's big number pops (first one waits for the intro title)."""
+    return [max(s["start"], intro) + 0.05 for s in scenes]
+
+
+def write_ass(scenes, path, screen_texts=None, title="", end=None):
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -180,6 +185,8 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Kids,{FONT_NAME},124,&H00FFFFFF,&H00FFFFFF,&H006A1B9A,&H64000000,-1,0,0,0,100,100,0,0,1,10,5,8,60,60,230,1
+Style: Big,{FONT_NAME},300,&H0000E1FF,&H0000E1FF,&H00B4176A,&H80000000,-1,0,0,0,100,100,0,0,1,16,8,5,40,40,40,1
+Style: Title,{FONT_NAME},150,&H00FFFFFF,&H00FFFFFF,&H00D0602A,&H80000000,-1,0,0,0,100,100,0,0,1,12,6,5,60,60,40,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -190,6 +197,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         fx = r"{\fad(180,150)\fscx80\fscy80\t(0,220,\fscx108\fscy108)\t(220,380,\fscx100\fscy100)}"
         text = s["caption"].replace("\n", " ").replace("{", "(").replace("}", ")")
         rows.append(f"Dialogue: 0,{ass_time(s['start'] + 0.05)},{ass_time(s['end'] - 0.1)},Kids,,0,0,0,,{fx}{text}")
+    intro = 1.3 if title else 0.0
+    if title:
+        t = title.replace("{", "(").replace("}", ")")
+        rows.append(r"Dialogue: 1,0:00:00.00," + ass_time(intro) + r",Title,,0,0,0,,{\fad(0,200)\pos(540,1000)\fscx40\fscy40\t(0,350,\fscx110\fscy110)\t(350,500,\fscx100\fscy100)}" + t)
+    if screen_texts:
+        for s, t0 in zip(scenes, pop_times(scenes, intro)):
+            idx = s["image"]
+            txt = str(screen_texts[idx]).strip() if idx < len(screen_texts) else ""
+            if not txt:
+                continue
+            txt = txt.replace("{", "(").replace("}", ")")
+            fx = (r"{\fad(120,150)\move(540,1150,860,640,900,1300)\fscx10\fscy10"
+                  r"\t(0,260,\fscx125\fscy125)\t(260,420,\fscx100\fscy100)\t(900,1300,\fscx45\fscy45)}")
+            rows.append(f"Dialogue: 2,{ass_time(t0)},{ass_time(s['end'] - 0.1)},Big,,0,0,0,,{fx}{txt}")
+    if end and end > 6:
+        o0 = end - 2.6
+        rows.append(f"Dialogue: 3,{ass_time(o0)},{ass_time(end)},Title,,0,0,0,," + r"{\fad(200,300)\pos(540,1180)\fscx40\fscy40\t(0,300,\fscx115\fscy115)\t(300,450,\fscx100\fscy100)}शाबाश!\N{\fs80}सब्सक्राइब करो")
     with open(path, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(rows) + "\n")
 
@@ -218,7 +242,13 @@ def render(job, workdir, out_path):
         log(f"  scene {s['start']:6.2f}-{s['end']:6.2f}s  image {s['image'] + 1}  {s['caption']}")
 
     ass = os.path.join(workdir, "captions.ass")
-    write_ass(scenes, ass)
+    title = str(job.get("title") or "").split("|")[0].strip()
+    screen_texts = job.get("screen_texts") or []
+    if isinstance(screen_texts, str):
+        screen_texts = [x.strip() for x in screen_texts.split(",")]
+    write_ass(scenes, ass, screen_texts, title, end)
+    intro = 1.3 if title else 0.0
+    dings = pop_times(scenes, intro) if screen_texts else []
 
     # one input per scene (same image may appear twice when a line repeats)
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-stats"]
@@ -232,12 +262,13 @@ def render(job, workdir, out_path):
         length = s["dur"] + (XFADE if k < n - 1 else 0)
         frames = max(2, int(round(length * FPS)))
         zin = k % 2 == 0  # alternate zoom in / zoom out
-        z = "min(1.0+0.10*on/{f},1.10)".format(f=frames) if zin else "max(1.10-0.10*on/{f},1.0)".format(f=frames)
+        z = "min(1.0+0.07*on/{f},1.07)".format(f=frames) if zin else "max(1.07-0.07*on/{f},1.0)".format(f=frames)
         parts.append(
-            f"[{k}:v]scale={int(W * 1.5)}:{int(H * 1.5)}:force_original_aspect_ratio=increase,"
-            f"crop={int(W * 1.5)}:{int(H * 1.5)},"
+            f"[{k}:v]scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase:flags=lanczos,"
+            f"crop={W * 2}:{H * 2},"
             f"zoompan=z='{z}':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={W}x{H}:fps={FPS},"
-            f"trim=duration={length:.3f},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[c{k}]")
+            f"trim=duration={length:.3f},setpts=PTS-STARTPTS,"
+            f"eq=saturation=1.12:contrast=1.04,unsharp=5:5:0.7:5:5:0.0,format=yuv420p,setsar=1[c{k}]")
 
     last = "c0"
     t = 0.0
@@ -249,10 +280,19 @@ def render(job, workdir, out_path):
     ass_esc = ass.replace("\\", "/").replace(":", "\\:")
     parts.append(f"[{last}]ass='{ass_esc}':fontsdir=fonts:shaping=complex[v]")
     fade_start = max(0.0, end - FADE_OUT)
-    parts.append(f"[{n}:a]atrim=0:{end:.3f},afade=t=out:st={fade_start:.3f}:d={FADE_OUT},asetpts=PTS-STARTPTS[a]")
+    music = "[a]" if not dings else "[m]"
+    parts.append(f"[{n}:a]atrim=0:{end:.3f},afade=t=out:st={fade_start:.3f}:d={FADE_OUT},asetpts=PTS-STARTPTS{music}")
+    if dings:
+        labels = []
+        for i, t0 in enumerate(dings):
+            ms = int(t0 * 1000)
+            parts.append(f"sine=frequency=1568:duration=0.22:sample_rate=44100,"
+                         f"afade=t=out:st=0.03:d=0.19,volume=0.45,adelay={ms}|{ms},aformat=channel_layouts=stereo[d{i}]")
+            labels.append(f"[d{i}]")
+        parts.append(f"[m]{''.join(labels)}amix=inputs={len(labels) + 1}:duration=first:normalize=0[a]")
 
     cmd += ["-filter_complex", ";".join(parts), "-map", "[v]", "-map", "[a]",
-            "-t", f"{end:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-t", f"{end:.3f}", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
             out_path]
     log("Rendering...")
