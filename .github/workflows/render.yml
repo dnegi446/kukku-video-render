@@ -1,0 +1,129 @@
+name: Render video
+
+# Make starts this with a repository_dispatch (event_type "render") and puts the job
+# in client_payload. A push that changes tests/job.json runs the same thing as a test.
+on:
+  repository_dispatch:
+    types: [render]
+  push:
+    paths:
+      - "tests/job.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg and the kids font
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fontconfig > /dev/null
+          mkdir -p fonts
+          curl -fsSL -o fonts/Baloo2.ttf "https://github.com/google/fonts/raw/main/ofl/baloo2/Baloo2%5Bwght%5D.ttf"
+          mkdir -p ~/.local/share/fonts && cp fonts/Baloo2.ttf ~/.local/share/fonts/ && fc-cache -f > /dev/null
+          fc-list | grep -i baloo
+          ffmpeg -hide_banner -version | head -1
+
+      - name: Write the job
+        env:
+          PAYLOAD: ${{ toJson(github.event.client_payload) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "repository_dispatch" ]; then
+            printf '%s' "$PAYLOAD" > job.json
+          else
+            cp tests/job.json job.json
+          fi
+          python3 -c "import json;j=json.load(open('job.json'));print('job', j.get('job_id'), len(j.get('images',[])), 'images', len(j.get('aligned_words') or []), 'timed words')"
+
+      - name: Render
+        run: python3 render.py job.json
+
+      - name: Publish the video as a release
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JOB=$(python3 -c "import json;print(json.load(open('out/report.json'))['job_id'])")
+          TAG="v-${JOB}-${GITHUB_RUN_ID}"
+          gh release create "$TAG" out/*.mp4 out/*_check.jpg out/report.json \
+            --title "$JOB" --notes "Rendered by run ${GITHUB_RUN_ID}" --latest=false
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Tell Make the video is ready
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.publish.outputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request
+          job = json.load(open("job.json"))
+          report = json.load(open("out/report.json"))
+          rel = json.loads(subprocess.check_output(
+              ["gh", "release", "view", os.environ["TAG"], "--json", "assets,url"]))
+          assets = {a["name"]: a for a in rel["assets"]}
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api_url(name):
+              a = assets[name]
+              aid = subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{os.environ['TAG']}",
+                                             "--jq", f'.assets[] | select(.name=="{name}") | .id']).decode().strip()
+              return f"https://api.github.com/repos/{repo}/releases/assets/{aid}"
+          video = os.path.basename(report["video"])
+          sheet = os.path.basename(report["check_image"])
+          body = {
+              "status": "done",
+              "job_id": job.get("job_id"),
+              "row": job.get("row"),
+              "release_url": rel["url"],
+              "video_asset_api": api_url(video),
+              "check_image_asset_api": api_url(sheet),
+              "duration": report["duration"],
+              "checks": report["checks"],
+              "scenes": report["scenes"],
+          }
+          print(json.dumps(body, ensure_ascii=False, indent=2))
+          cb = job.get("callback_url")
+          if cb:
+              req = urllib.request.Request(cb, data=json.dumps(body).encode(),
+                                           headers={"Content-Type": "application/json"})
+              print("callback:", urllib.request.urlopen(req, timeout=60).status)
+          PY
+
+      - name: Tell Make the render failed
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          try:
+              job = json.load(open("job.json"))
+          except Exception:
+              job = {}
+          cb = job.get("callback_url")
+          body = {"status": "failed", "job_id": job.get("job_id"), "row": job.get("row"),
+                  "run_url": f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"}
+          print(json.dumps(body))
+          if cb:
+              req = urllib.request.Request(cb, data=json.dumps(body).encode(),
+                                           headers={"Content-Type": "application/json"})
+              urllib.request.urlopen(req, timeout=60)
+          PY
+
+      - name: Keep only the newest 30 videos
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[30:] | .[].tagName' |
+          while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

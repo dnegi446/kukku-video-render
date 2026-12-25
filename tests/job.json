@@ -1,0 +1,285 @@
+{
+ "job_id": "test_handwash_synthetic_timing",
+ "audio_url": "https://tempfile.aiquickdraw.com/r/f43d8ad4-d68f-465f-b6a2-d9293d93f52d.mp3",
+ "lines": [
+  "हाथ धोना ज़रूरी है",
+  "खाने से पहले धोना है",
+  "पानी से गीला करो पहले",
+  "साबुन लगा कर झाग बनाओ",
+  "उँगलियों का कोना भी साफ करो",
+  "पाँच सेकंड रब करो",
+  "अच्छे से साफ पानी से धोना",
+  "अब तो बिलकुल साफ, खाने के लिए तैयार!"
+ ],
+ "images": [
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/4bd81246-1a42-4dbf-a745-18dfd6904f83.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/5f3281e2-3f88-403d-a89b-66fd54bb65f8.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/0336f408-9856-45fb-9e6a-05e87fb3abc3.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/0f0c7ccc-2328-4417-a303-613929d74871.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/4b1aac91-1914-4824-a3ff-ef96520303f7.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/0f0511ef-1c10-458e-99da-52e49671655e.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/bc1be3ca-7877-44d0-bea2-9ddf582905f3.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/1c0b2f49-3c64-441c-8065-1a4463e59968.jpeg"
+ ],
+ "aligned_words": [
+  {
+   "word": "[Verse]\nहाथ ",
+   "success": true,
+   "startS": 2.0,
+   "endS": 2.99
+  },
+  {
+   "word": "धोना ",
+   "success": true,
+   "startS": 3.1,
+   "endS": 4.09
+  },
+  {
+   "word": "ज़रूरी ",
+   "success": true,
+   "startS": 4.2,
+   "endS": 5.19
+  },
+  {
+   "word": "है ",
+   "success": true,
+   "startS": 5.3,
+   "endS": 6.29
+  },
+  {
+   "word": "\nखाने ",
+   "success": true,
+   "startS": 6.6,
+   "endS": 7.39
+  },
+  {
+   "word": "से ",
+   "success": true,
+   "startS": 7.48,
+   "endS": 8.27
+  },
+  {
+   "word": "पहले ",
+   "success": true,
+   "startS": 8.36,
+   "endS": 9.15
+  },
+  {
+   "word": "धोना ",
+   "success": true,
+   "startS": 9.24,
+   "endS": 10.03
+  },
+  {
+   "word": "है ",
+   "success": true,
+   "startS": 10.12,
+   "endS": 10.91
+  },
+  {
+   "word": "\nपानी ",
+   "success": true,
+   "startS": 11.2,
+   "endS": 11.99
+  },
+  {
+   "word": "से ",
+   "success": true,
+   "startS": 12.08,
+   "endS": 12.87
+  },
+  {
+   "word": "गीला ",
+   "success": true,
+   "startS": 12.96,
+   "endS": 13.75
+  },
+  {
+   "word": "करो ",
+   "success": true,
+   "startS": 13.84,
+   "endS": 14.63
+  },
+  {
+   "word": "पहले ",
+   "success": true,
+   "startS": 14.72,
+   "endS": 15.51
+  },
+  {
+   "word": "\nसाबुन ",
+   "success": true,
+   "startS": 15.8,
+   "endS": 16.59
+  },
+  {
+   "word": "लगा ",
+   "success": true,
+   "startS": 16.68,
+   "endS": 17.47
+  },
+  {
+   "word": "कर ",
+   "success": true,
+   "startS": 17.56,
+   "endS": 18.35
+  },
+  {
+   "word": "झाग ",
+   "success": true,
+   "startS": 18.44,
+   "endS": 19.23
+  },
+  {
+   "word": "बनाओ ",
+   "success": true,
+   "startS": 19.32,
+   "endS": 20.11
+  },
+  {
+   "word": "\nउँगलियों ",
+   "success": true,
+   "startS": 20.4,
+   "endS": 21.06
+  },
+  {
+   "word": "का ",
+   "success": true,
+   "startS": 21.13,
+   "endS": 21.79
+  },
+  {
+   "word": "कोना ",
+   "success": true,
+   "startS": 21.87,
+   "endS": 22.53
+  },
+  {
+   "word": "भी ",
+   "success": true,
+   "startS": 22.6,
+   "endS": 23.26
+  },
+  {
+   "word": "साफ ",
+   "success": true,
+   "startS": 23.33,
+   "endS": 23.99
+  },
+  {
+   "word": "करो ",
+   "success": true,
+   "startS": 24.07,
+   "endS": 24.73
+  },
+  {
+   "word": "\nपाँच ",
+   "success": true,
+   "startS": 25.0,
+   "endS": 25.99
+  },
+  {
+   "word": "सेकंड ",
+   "success": true,
+   "startS": 26.1,
+   "endS": 27.09
+  },
+  {
+   "word": "रब ",
+   "success": true,
+   "startS": 27.2,
+   "endS": 28.19
+  },
+  {
+   "word": "करो ",
+   "success": true,
+   "startS": 28.3,
+   "endS": 29.29
+  },
+  {
+   "word": "\nअच्छे ",
+   "success": true,
+   "startS": 29.6,
+   "endS": 30.26
+  },
+  {
+   "word": "से ",
+   "success": true,
+   "startS": 30.33,
+   "endS": 30.99
+  },
+  {
+   "word": "साफ ",
+   "success": true,
+   "startS": 31.07,
+   "endS": 31.73
+  },
+  {
+   "word": "पानी ",
+   "success": true,
+   "startS": 31.8,
+   "endS": 32.46
+  },
+  {
+   "word": "से ",
+   "success": true,
+   "startS": 32.53,
+   "endS": 33.19
+  },
+  {
+   "word": "धोना ",
+   "success": true,
+   "startS": 33.27,
+   "endS": 33.93
+  },
+  {
+   "word": "\nअब ",
+   "success": true,
+   "startS": 34.2,
+   "endS": 34.7
+  },
+  {
+   "word": "तो ",
+   "success": true,
+   "startS": 34.75,
+   "endS": 35.25
+  },
+  {
+   "word": "बिलकुल ",
+   "success": true,
+   "startS": 35.3,
+   "endS": 35.8
+  },
+  {
+   "word": "साफ ",
+   "success": true,
+   "startS": 35.85,
+   "endS": 36.35
+  },
+  {
+   "word": "खाने ",
+   "success": true,
+   "startS": 36.4,
+   "endS": 36.9
+  },
+  {
+   "word": "के ",
+   "success": true,
+   "startS": 36.95,
+   "endS": 37.45
+  },
+  {
+   "word": "लिए ",
+   "success": true,
+   "startS": 37.5,
+   "endS": 37.99
+  },
+  {
+   "word": "तैयार ",
+   "success": true,
+   "startS": 38.05,
+   "endS": 38.54
+  }
+ ],
+ "max_seconds": 38
+}

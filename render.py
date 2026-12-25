@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""KUKKU TUNES video renderer.
+
+Takes one job (JSON) and makes a vertical 1080x1920 kids-rhyme video:
+  - each lyric line that is sung gets its scene image, switched exactly when
+    that line starts (timing comes from Kie/Suno timestamped lyrics)
+  - slow zoom on every image, soft cross-fade between scenes
+  - the sung Hindi line as a caption in a kids font (Baloo 2)
+  - song trimmed to max_seconds with a gentle fade-out (never a hard cut)
+
+Job JSON keys:
+  job_id         text, used for file names
+  audio_url      the song (mp3)
+  lines          the lyric lines in order (one per scene image)
+  images         scene image URLs, same order and count as lines
+  aligned_words  Kie get-timestamped-lyrics data.alignedWords
+  max_seconds    longest allowed video (default 40)
+  callback_url   optional, told when the video is ready (done by the workflow)
+
+No timing data -> the job fails on purpose. We never guess the timing.
+"""
+import difflib
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+
+W, H, FPS = 1080, 1920, 25
+XFADE = 0.35          # cross-fade between scenes (seconds)
+FADE_OUT = 2.0        # song fade-out at the end (seconds)
+FONT_NAME = os.environ.get("KIDS_FONT", "Baloo 2")
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def fail(msg):
+    print(f"::error::{msg}", flush=True)
+    sys.exit(1)
+
+
+def download(url, path):
+    req = urllib.request.Request(url, headers={"User-Agent": "kukku-render/1.0"})
+    with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
+        f.write(r.read())
+
+
+def probe_duration(path):
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=nw=1:nk=1", path],
+        capture_output=True, text=True, check=True).stdout.strip()
+    return float(out)
+
+
+# ---------------------------------------------------------------- timing ---
+
+TAG_RE = re.compile(r"\[[^\]]*\]")
+
+
+def clean(text):
+    text = TAG_RE.sub(" ", text)
+    text = re.sub(r"[^\w\s\u0900-\u097F]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def word_start(w):
+    for k in ("startS", "start_s", "start"):
+        if k in w and w[k] is not None:
+            return float(w[k])
+    return None
+
+
+def word_end(w):
+    for k in ("endS", "end_s", "end"):
+        if k in w and w[k] is not None:
+            return float(w[k])
+    return None
+
+
+def group_sung_lines(aligned):
+    """Split Suno's word list into the lines actually sung.
+
+    Suno marks a new line with a newline inside the word text
+    (e.g. "[Verse]\\nWaggin'"). Returns [{text, start, end}].
+    """
+    groups, cur = [], None
+    for w in aligned:
+        raw = w.get("word", "")
+        s, e = word_start(w), word_end(w)
+        if s is None:
+            continue
+        if w.get("success") is False:
+            # word Suno could not place; keep its text, trust its times less
+            pass
+        starts_new = cur is None or "\n" in raw
+        # text after the last newline belongs to the new line
+        text = raw.split("\n")[-1] if "\n" in raw else raw
+        text = clean(text)
+        if starts_new:
+            if cur and cur["text"]:
+                groups.append(cur)
+            cur = {"text": "", "start": s, "end": e if e is not None else s}
+        if text:
+            if not cur["text"]:
+                cur["start"] = s
+            cur["text"] = (cur["text"] + " " + text).strip()
+        if e is not None:
+            cur["end"] = max(cur["end"], e)
+    if cur and cur["text"]:
+        groups.append(cur)
+    return groups
+
+
+def best_line(text, lines_clean):
+    scores = [difflib.SequenceMatcher(None, text, l).ratio() for l in lines_clean]
+    i = max(range(len(scores)), key=lambda k: scores[k])
+    return i, scores[i]
+
+
+def build_scenes(job, audio_len):
+    lines = job["lines"]
+    aligned = job.get("aligned_words") or []
+    if not aligned:
+        fail("No timestamped lyrics (aligned_words) in the job. Refusing to guess timing.")
+
+    end = min(audio_len, float(job.get("max_seconds", 40)))
+    sung = [g for g in group_sung_lines(aligned) if g["start"] < end - 0.8]
+    if not sung:
+        fail("Timestamped lyrics had no usable lines.")
+
+    lines_clean = [clean(l) for l in lines]
+    scenes = []
+    for g in sung:
+        idx, score = best_line(g["text"], lines_clean)
+        log(f"  sung {g['start']:6.2f}s  line {idx + 1} (match {score:.2f})  {g['text']}")
+        if score < 0.35:
+            fail(f"Sung line does not match any lyric line: {g['text']!r}")
+        scenes.append({"image": idx, "caption": lines[idx].strip(),
+                       "start": g["start"], "sung_end": g["end"]})
+
+    # the first image covers any intro before the first sung word
+    scenes[0]["start"] = 0.0
+    # merge neighbours that show the same image and the same line
+    merged = []
+    for s in scenes:
+        if merged and merged[-1]["image"] == s["image"]:
+            continue
+        merged.append(s)
+    for i, s in enumerate(merged):
+        s["end"] = merged[i + 1]["start"] if i + 1 < len(merged) else end
+        s["dur"] = round(s["end"] - s["start"], 3)
+    merged = [s for s in merged if s["dur"] > 0.6]
+    return merged, end
+
+
+# -------------------------------------------------------------- captions ---
+
+def ass_time(t):
+    t = max(0.0, t)
+    h = int(t // 3600)
+    m = int(t % 3600 // 60)
+    s = t % 60
+    return f"{h}:{m:02d}:{s:05.2f}"
+
+
+def write_ass(scenes, path):
+    head = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Kids,{FONT_NAME},96,&H00FFFFFF,&H00FFFFFF,&H006A1B9A,&H64000000,-1,0,0,0,100,100,0,0,1,8,4,8,70,70,250,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    rows = []
+    for s in scenes:
+        # pop-in: grow a little, settle back; fade at both ends
+        fx = r"{\fad(180,150)\fscx80\fscy80\t(0,220,\fscx108\fscy108)\t(220,380,\fscx100\fscy100)}"
+        text = s["caption"].replace("\n", " ").replace("{", "(").replace("}", ")")
+        rows.append(f"Dialogue: 0,{ass_time(s['start'] + 0.05)},{ass_time(s['end'] - 0.1)},Kids,,0,0,0,,{fx}{text}")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(head + "\n".join(rows) + "\n")
+
+
+# ----------------------------------------------------------------- video ---
+
+def render(job, workdir, out_path):
+    os.makedirs(workdir, exist_ok=True)
+    audio = os.path.join(workdir, "song.mp3")
+    log("Downloading song...")
+    download(job["audio_url"], audio)
+    audio_len = probe_duration(audio)
+    log(f"Song length {audio_len:.2f}s")
+
+    images = []
+    for i, url in enumerate(job["images"]):
+        p = os.path.join(workdir, f"img{i}.jpg")
+        download(url, p)
+        images.append(p)
+    if len(images) != len(job["lines"]):
+        fail(f"{len(images)} images but {len(job['lines'])} lyric lines")
+
+    log("Matching scenes to the sung lines...")
+    scenes, end = build_scenes(job, audio_len)
+    for s in scenes:
+        log(f"  scene {s['start']:6.2f}-{s['end']:6.2f}s  image {s['image'] + 1}  {s['caption']}")
+
+    ass = os.path.join(workdir, "captions.ass")
+    write_ass(scenes, ass)
+
+    # one input per scene (same image may appear twice when a line repeats)
+    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-stats"]
+    for s in scenes:
+        cmd += ["-loop", "1", "-framerate", str(FPS), "-i", images[s["image"]]]
+    cmd += ["-i", audio]
+
+    parts = []
+    n = len(scenes)
+    for k, s in enumerate(scenes):
+        length = s["dur"] + (XFADE if k < n - 1 else 0)
+        frames = max(2, int(round(length * FPS)))
+        zin = k % 2 == 0  # alternate zoom in / zoom out
+        z = "min(1.0+0.10*on/{f},1.10)".format(f=frames) if zin else "max(1.10-0.10*on/{f},1.0)".format(f=frames)
+        parts.append(
+            f"[{k}:v]scale={int(W * 1.5)}:{int(H * 1.5)}:force_original_aspect_ratio=increase,"
+            f"crop={int(W * 1.5)}:{int(H * 1.5)},"
+            f"zoompan=z='{z}':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={W}x{H}:fps={FPS},"
+            f"trim=duration={length:.3f},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[c{k}]")
+
+    last = "c0"
+    t = 0.0
+    for k in range(1, n):
+        t += scenes[k - 1]["dur"]
+        out = f"x{k}"
+        parts.append(f"[{last}][c{k}]xfade=transition=fade:duration={XFADE}:offset={t:.3f}[{out}]")
+        last = out
+    ass_esc = ass.replace("\\", "/").replace(":", "\\:")
+    parts.append(f"[{last}]ass='{ass_esc}':fontsdir=fonts:shaping=complex[v]")
+    fade_start = max(0.0, end - FADE_OUT)
+    parts.append(f"[{n}:a]atrim=0:{end:.3f},afade=t=out:st={fade_start:.3f}:d={FADE_OUT},asetpts=PTS-STARTPTS[a]")
+
+    cmd += ["-filter_complex", ";".join(parts), "-map", "[v]", "-map", "[a]",
+            "-t", f"{end:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
+            out_path]
+    log("Rendering...")
+    subprocess.run(cmd, check=True)
+    return scenes, end
+
+
+def contact_sheet(video, scenes, path):
+    """One picture with a frame from the middle of every scene, for a quick check."""
+    tmp = []
+    for i, s in enumerate(scenes):
+        t = (s["start"] + s["end"]) / 2
+        p = f"{path}.{i}.jpg"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video,
+                        "-frames:v", "1", "-vf", "scale=270:480", p], check=True)
+        tmp.append(p)
+    cols = 4
+    rows = (len(tmp) + cols - 1) // cols
+    inputs = []
+    for p in tmp:
+        inputs += ["-i", p]
+    layout = "|".join(f"{(i % cols) * 270}_{(i // cols) * 480}" for i in range(len(tmp)))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex",
+                    f"xstack=inputs={len(tmp)}:layout={layout}:fill=black", path]
+                   if len(tmp) > 1 else ["cp", tmp[0], path], check=True)
+    for p in tmp:
+        os.remove(p)
+
+
+def main():
+    job_path = sys.argv[1] if len(sys.argv) > 1 else "job.json"
+    with open(job_path, encoding="utf-8") as f:
+        job = json.load(f)
+    job_id = re.sub(r"[^A-Za-z0-9_-]", "_", str(job.get("job_id", "test")))[:60]
+    os.makedirs("out", exist_ok=True)
+    video = f"out/{job_id}.mp4"
+    scenes, end = render(job, "work", video)
+
+    real = probe_duration(video)
+    sheet = f"out/{job_id}_check.jpg"
+    contact_sheet(video, scenes, sheet)
+
+    report = {
+        "job_id": job_id,
+        "video": video,
+        "check_image": sheet,
+        "duration": round(real, 2),
+        "scenes": [{"start": s["start"], "end": s["end"], "image": s["image"] + 1,
+                    "caption": s["caption"]} for s in scenes],
+        "checks": {
+            "duration_ok": 30 <= real <= float(job.get("max_seconds", 40)) + 0.5,
+            "all_images_used": sorted({s["image"] for s in scenes}) == list(range(len(job["images"]))),
+            "scene_count": len(scenes),
+        },
+    }
+    with open("out/report.json", "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+    log(json.dumps(report, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
