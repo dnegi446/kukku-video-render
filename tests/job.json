@@ -1,296 +1,209 @@
 {
- "job_id": "test_handwash_v2",
- "audio_url": "https://tempfile.aiquickdraw.com/r/f43d8ad4-d68f-465f-b6a2-d9293d93f52d.mp3",
- "lines": [
-  "हाथ धोना ज़रूरी है",
-  "खाने से पहले धोना है",
-  "पानी से गीला करो पहले",
-  "साबुन लगा कर झाग बनाओ",
-  "उँगलियों का कोना भी साफ करो",
-  "पाँच सेकंड रब करो",
-  "अच्छे से साफ पानी से धोना",
-  "अब तो बिलकुल साफ, खाने के लिए तैयार!"
- ],
+ "job_id": "test_shapes_recap",
+ "title": "गोल, चौकोर, तिकोना आकार | Shapes Song for Kids in Hindi",
  "images": [
-  "https://d2h7xmz5gqybh9.cloudfront.net/output/4bd81246-1a42-4dbf-a745-18dfd6904f83.jpeg",
-  "https://d2h7xmz5gqybh9.cloudfront.net/output/5f3281e2-3f88-403d-a89b-66fd54bb65f8.jpeg",
-  "https://d2h7xmz5gqybh9.cloudfront.net/output/0336f408-9856-45fb-9e6a-05e87fb3abc3.jpeg",
-  "https://d2h7xmz5gqybh9.cloudfront.net/output/0f0c7ccc-2328-4417-a303-613929d74871.jpeg",
-  "https://d2h7xmz5gqybh9.cloudfront.net/output/4b1aac91-1914-4824-a3ff-ef96520303f7.jpeg",
-  "https://d2h7xmz5gqybh9.cloudfront.net/output/0f0511ef-1c10-458e-99da-52e49671655e.jpeg",
-  "https://d2h7xmz5gqybh9.cloudfront.net/output/bc1be3ca-7877-44d0-bea2-9ddf582905f3.jpeg",
-  "https://d2h7xmz5gqybh9.cloudfront.net/output/1c0b2f49-3c64-441c-8065-1a4463e59968.jpeg"
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/202612251832-c8b9ef2e-f270-44c9-99ee-9823d0587e25.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/202612251832-9c6b340b-cadc-4be2-9097-7b7732c750f9.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/202612251836-1f0cf5fe-b356-460f-82fa-b29d2764c35d.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/202612251833-876253c3-31e5-4dfd-8689-b95782c96c3b.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/202612251833-63a40828-ce94-4651-aff1-6d2a9714da93.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/202612251834-3add7cb9-85cf-4b60-823a-c4698c234a90.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/202612251834-8b8d18d7-5873-4711-b812-71f5bf5016b7.jpeg",
+  "https://d2h7xmz5gqybh9.cloudfront.net/output/202612251836-fbeec4d1-3fce-482c-a951-d3efb8836d78.jpeg"
  ],
+ "audio_url": "https://tempfile.aiquickdraw.com/r/6c5e221d-7e7c-476e-9414-1b9a4f023d35.mp3",
+ "max_seconds": "38",
+ "lyrics": "लाल गेंद है गोल-गोल\nनीला चौकोर ब्लॉक देखो\nतीन कोनों वाली पतंग\nआयत जैसा हरा दरवाज़ा\nपाँच कोनों वाला पीला तारा\nगुलाबी दिल जैसा गुब्बारा\nअंडे जैसा है अंडाकार\nगोल, चौकोर, तिकोना, आयत, तारा, दिल, अंडाकार",
  "aligned_words": [
   {
-   "word": "[Verse]\nहाथ ",
-   "success": true,
-   "startS": 2.0,
-   "endS": 2.99
+   "word": "लाल ",
+   "startS": 1.174,
+   "endS": 1.674
   },
   {
-   "word": "धोना ",
-   "success": true,
-   "startS": 3.1,
-   "endS": 4.09
-  },
-  {
-   "word": "ज़रूरी ",
-   "success": true,
-   "startS": 4.2,
-   "endS": 5.19
+   "word": "गेंद ",
+   "startS": 1.674,
+   "endS": 2.174
   },
   {
    "word": "है ",
-   "success": true,
-   "startS": 5.3,
-   "endS": 6.29
+   "startS": 2.174,
+   "endS": 2.674
   },
   {
-   "word": "\nखाने ",
-   "success": true,
-   "startS": 6.6,
-   "endS": 7.39
+   "word": "गोल-गोल\n",
+   "startS": 2.674,
+   "endS": 3.174
   },
   {
-   "word": "से ",
-   "success": true,
-   "startS": 7.48,
-   "endS": 8.27
+   "word": "नीला ",
+   "startS": 3.536,
+   "endS": 4.036
   },
   {
-   "word": "पहले ",
-   "success": true,
-   "startS": 8.36,
-   "endS": 9.15
+   "word": "चौकोर ",
+   "startS": 4.036,
+   "endS": 4.536
   },
   {
-   "word": "धोना ",
-   "success": true,
-   "startS": 9.24,
-   "endS": 10.03
+   "word": "ब्लॉक ",
+   "startS": 4.536,
+   "endS": 5.036
+  },
+  {
+   "word": "देखो\n",
+   "startS": 5.036,
+   "endS": 5.536
+  },
+  {
+   "word": "तीन ",
+   "startS": 5.861,
+   "endS": 6.361
+  },
+  {
+   "word": "कोनों ",
+   "startS": 6.361,
+   "endS": 6.861
+  },
+  {
+   "word": "वाली ",
+   "startS": 6.861,
+   "endS": 7.361
+  },
+  {
+   "word": "पतंग\n",
+   "startS": 7.361,
+   "endS": 7.861
+  },
+  {
+   "word": "आयत ",
+   "startS": 8.053,
+   "endS": 8.553
+  },
+  {
+   "word": "जैसा ",
+   "startS": 8.553,
+   "endS": 9.053
+  },
+  {
+   "word": "हरा ",
+   "startS": 9.053,
+   "endS": 9.553
+  },
+  {
+   "word": "दरवाज़ा\n",
+   "startS": 9.553,
+   "endS": 10.053
+  },
+  {
+   "word": "पाँच ",
+   "startS": 10.293,
+   "endS": 10.693
+  },
+  {
+   "word": "कोनों ",
+   "startS": 10.693,
+   "endS": 11.093
+  },
+  {
+   "word": "वाला ",
+   "startS": 11.093,
+   "endS": 11.492
+  },
+  {
+   "word": "पीला ",
+   "startS": 11.492,
+   "endS": 11.893
+  },
+  {
+   "word": "तारा\n",
+   "startS": 11.893,
+   "endS": 12.293
+  },
+  {
+   "word": "गुलाबी ",
+   "startS": 14.429,
+   "endS": 14.929
+  },
+  {
+   "word": "दिल ",
+   "startS": 14.929,
+   "endS": 15.429
+  },
+  {
+   "word": "जैसा ",
+   "startS": 15.429,
+   "endS": 15.929
+  },
+  {
+   "word": "गुब्बारा\n",
+   "startS": 15.929,
+   "endS": 16.429
+  },
+  {
+   "word": "अंडे ",
+   "startS": 18.92,
+   "endS": 19.42
+  },
+  {
+   "word": "जैसा ",
+   "startS": 19.42,
+   "endS": 19.92
   },
   {
    "word": "है ",
-   "success": true,
-   "startS": 10.12,
-   "endS": 10.91
+   "startS": 19.92,
+   "endS": 20.42
   },
   {
-   "word": "\nपानी ",
-   "success": true,
-   "startS": 11.2,
-   "endS": 11.99
+   "word": "अंडाकार\n",
+   "startS": 20.42,
+   "endS": 20.92
   },
   {
-   "word": "से ",
-   "success": true,
-   "startS": 12.08,
-   "endS": 12.87
+   "word": "गोल, ",
+   "startS": 21.471,
+   "endS": 21.757
   },
   {
-   "word": "गीला ",
-   "success": true,
-   "startS": 12.96,
-   "endS": 13.75
+   "word": "चौकोर, ",
+   "startS": 21.757,
+   "endS": 22.042
   },
   {
-   "word": "करो ",
-   "success": true,
-   "startS": 13.84,
-   "endS": 14.63
+   "word": "तिकोना, ",
+   "startS": 22.042,
+   "endS": 22.328
   },
   {
-   "word": "पहले ",
-   "success": true,
-   "startS": 14.72,
-   "endS": 15.51
+   "word": "आयत, ",
+   "startS": 22.328,
+   "endS": 22.614
   },
   {
-   "word": "\nसाबुन ",
-   "success": true,
-   "startS": 15.8,
-   "endS": 16.59
+   "word": "तारा, ",
+   "startS": 22.614,
+   "endS": 22.9
   },
   {
-   "word": "लगा ",
-   "success": true,
-   "startS": 16.68,
-   "endS": 17.47
+   "word": "दिल, ",
+   "startS": 22.9,
+   "endS": 23.185
   },
   {
-   "word": "कर ",
-   "success": true,
-   "startS": 17.56,
-   "endS": 18.35
-  },
-  {
-   "word": "झाग ",
-   "success": true,
-   "startS": 18.44,
-   "endS": 19.23
-  },
-  {
-   "word": "बनाओ ",
-   "success": true,
-   "startS": 19.32,
-   "endS": 20.11
-  },
-  {
-   "word": "\nउँगलियों ",
-   "success": true,
-   "startS": 20.4,
-   "endS": 21.06
-  },
-  {
-   "word": "का ",
-   "success": true,
-   "startS": 21.13,
-   "endS": 21.79
-  },
-  {
-   "word": "कोना ",
-   "success": true,
-   "startS": 21.87,
-   "endS": 22.53
-  },
-  {
-   "word": "भी ",
-   "success": true,
-   "startS": 22.6,
-   "endS": 23.26
-  },
-  {
-   "word": "साफ ",
-   "success": true,
-   "startS": 23.33,
-   "endS": 23.99
-  },
-  {
-   "word": "करो ",
-   "success": true,
-   "startS": 24.07,
-   "endS": 24.73
-  },
-  {
-   "word": "\nपाँच ",
-   "success": true,
-   "startS": 25.0,
-   "endS": 25.99
-  },
-  {
-   "word": "सेकंड ",
-   "success": true,
-   "startS": 26.1,
-   "endS": 27.09
-  },
-  {
-   "word": "रब ",
-   "success": true,
-   "startS": 27.2,
-   "endS": 28.19
-  },
-  {
-   "word": "करो ",
-   "success": true,
-   "startS": 28.3,
-   "endS": 29.29
-  },
-  {
-   "word": "\nअच्छे ",
-   "success": true,
-   "startS": 29.6,
-   "endS": 30.26
-  },
-  {
-   "word": "से ",
-   "success": true,
-   "startS": 30.33,
-   "endS": 30.99
-  },
-  {
-   "word": "साफ ",
-   "success": true,
-   "startS": 31.07,
-   "endS": 31.73
-  },
-  {
-   "word": "पानी ",
-   "success": true,
-   "startS": 31.8,
-   "endS": 32.46
-  },
-  {
-   "word": "से ",
-   "success": true,
-   "startS": 32.53,
-   "endS": 33.19
-  },
-  {
-   "word": "धोना ",
-   "success": true,
-   "startS": 33.27,
-   "endS": 33.93
-  },
-  {
-   "word": "\nअब ",
-   "success": true,
-   "startS": 34.2,
-   "endS": 34.7
-  },
-  {
-   "word": "तो ",
-   "success": true,
-   "startS": 34.75,
-   "endS": 35.25
-  },
-  {
-   "word": "बिलकुल ",
-   "success": true,
-   "startS": 35.3,
-   "endS": 35.8
-  },
-  {
-   "word": "साफ ",
-   "success": true,
-   "startS": 35.85,
-   "endS": 36.35
-  },
-  {
-   "word": "खाने ",
-   "success": true,
-   "startS": 36.4,
-   "endS": 36.9
-  },
-  {
-   "word": "के ",
-   "success": true,
-   "startS": 36.95,
-   "endS": 37.45
-  },
-  {
-   "word": "लिए ",
-   "success": true,
-   "startS": 37.5,
-   "endS": 37.99
-  },
-  {
-   "word": "तैयार ",
-   "success": true,
-   "startS": 38.05,
-   "endS": 38.54
+   "word": "अंडाकार\n",
+   "startS": 23.185,
+   "endS": 23.471
   }
  ],
- "max_seconds": 38,
- "title": "हाथ धोना ज़रूरी है | Hand Washing Song for Kids",
  "screen_texts": [
-  "WASH",
-  "SOAP",
-  "RUB",
-  "20 SEC",
-  "RINSE",
-  "DRY",
-  "CLEAN",
-  "1 2"
+  "CIRCLE",
+  "SQUARE",
+  "TRIANGLE",
+  "RECTANGLE",
+  "STAR",
+  "HEART",
+  "OVAL",
+  "7 SHAPES"
  ]
 }

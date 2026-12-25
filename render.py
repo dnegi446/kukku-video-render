@@ -159,6 +159,31 @@ def build_scenes(job, audio_len):
     return merged, end
 
 
+def add_recap(scenes):
+    """A long last scene (the song's recap line) becomes a quick replay of every earlier image."""
+    last = scenes[-1]
+    if len(scenes) < 4 or last["dur"] < 7:
+        return scenes
+    prev = []
+    for s in scenes[:-1]:
+        if s["image"] not in prev:
+            prev.append(s["image"])
+    hold, outro = 2.0, 2.6
+    step = (last["dur"] - hold - outro) / len(prev)
+    if step < 0.9:
+        return scenes
+    cap_end = last["end"]
+    t = last["start"] + hold
+    last["end"], last["dur"], last["caption_end"] = round(t, 3), hold, cap_end
+    for img in prev:
+        scenes.append({"image": img, "caption": "", "start": round(t, 3),
+                       "end": round(t + step, 3), "dur": round(step, 3), "recap": True})
+        t += step
+    scenes.append({"image": last["image"], "caption": "", "start": round(t, 3), "end": cap_end,
+                   "dur": round(cap_end - t, 3), "recap": True, "nopop": True})
+    return scenes
+
+
 # -------------------------------------------------------------- captions ---
 
 def ass_time(t):
@@ -193,29 +218,41 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     rows = []
     for s in scenes:
+        if not s["caption"]:
+            continue
         # pop-in: grow a little, settle back; fade at both ends
         fx = r"{\fad(180,150)\fscx80\fscy80\t(0,220,\fscx108\fscy108)\t(220,380,\fscx100\fscy100)}"
         text = s["caption"].replace("\n", " ").replace("{", "(").replace("}", ")")
-        rows.append(f"Dialogue: 0,{ass_time(s['start'] + 0.05)},{ass_time(s['end'] - 0.1)},Kids,,0,0,0,,{fx}{text}")
+        rows.append(f"Dialogue: 0,{ass_time(s['start'] + 0.05)},{ass_time(s.get('caption_end', s['end']) - 0.1)},Kids,,0,0,0,,{fx}{text}")
     intro = 1.3 if title else 0.0
     if title:
         t = title.replace("{", "(").replace("}", ")")
         rows.append(r"Dialogue: 1,0:00:00.00," + ass_time(intro) + r",Title,,0,0,0,,{\fad(0,200)\pos(540,1480)\fscx40\fscy40\t(0,350,\fscx110\fscy110)\t(350,500,\fscx100\fscy100)}" + t)
+    dings = []
     if screen_texts:
         for s, t0 in zip(scenes, pop_times(scenes, intro)):
+            if s.get("nopop"):
+                continue
             idx = s["image"]
             txt = str(screen_texts[idx]).strip() if idx < len(screen_texts) else ""
             if not txt:
                 continue
             txt = txt.replace("{", "(").replace("}", ")")
-            fx = (r"{\fad(120,150)\move(540,1150,860,640,900,1300)\fscx10\fscy10"
-                  r"\t(0,260,\fscx125\fscy125)\t(260,420,\fscx100\fscy100)\t(900,1300,\fscx45\fscy45)}")
+            dings.append(t0)
+            if s.get("recap"):
+                # quick replay: pop low on the screen and stay put
+                fx = (r"{\fad(80,80)\pos(540,1600)\fscx10\fscy10"
+                      r"\t(0,200,\fscx110\fscy110)\t(200,320,\fscx100\fscy100)}")
+            else:
+                fx = (r"{\fad(120,150)\move(540,1600,860,560,900,1300)\fscx10\fscy10"
+                      r"\t(0,260,\fscx125\fscy125)\t(260,420,\fscx100\fscy100)\t(900,1300,\fscx45\fscy45)}")
             rows.append(f"Dialogue: 2,{ass_time(t0)},{ass_time(s['end'] - 0.1)},Big,,0,0,0,,{fx}{txt}")
     if end and end > 6:
         o0 = end - 2.6
         rows.append(f"Dialogue: 3,{ass_time(o0)},{ass_time(end)},Title,,0,0,0,," + r"{\fad(200,300)\pos(540,1500)\fscx40\fscy40\t(0,300,\fscx115\fscy115)\t(300,450,\fscx100\fscy100)}शाबाश!\N{\fs80}सब्सक्राइब करो")
     with open(path, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(rows) + "\n")
+    return dings
 
 
 # ----------------------------------------------------------------- video ---
@@ -238,6 +275,7 @@ def render(job, workdir, out_path):
 
     log("Matching scenes to the sung lines...")
     scenes, end = build_scenes(job, audio_len)
+    scenes = add_recap(scenes)
     for s in scenes:
         log(f"  scene {s['start']:6.2f}-{s['end']:6.2f}s  image {s['image'] + 1}  {s['caption']}")
 
@@ -246,9 +284,7 @@ def render(job, workdir, out_path):
     screen_texts = job.get("screen_texts") or []
     if isinstance(screen_texts, str):
         screen_texts = [x.strip() for x in screen_texts.split(",")]
-    write_ass(scenes, ass, screen_texts, title, end)
-    intro = 1.3 if title else 0.0
-    dings = pop_times(scenes, intro) if screen_texts else []
+    dings = write_ass(scenes, ass, screen_texts, title, end)
 
     # one input per scene (same image may appear twice when a line repeats)
     cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-stats"]
