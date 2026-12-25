@@ -200,7 +200,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     intro = 1.3 if title else 0.0
     if title:
         t = title.replace("{", "(").replace("}", ")")
-        rows.append(r"Dialogue: 1,0:00:00.00," + ass_time(intro) + r",Title,,0,0,0,,{\fad(0,200)\pos(540,1000)\fscx40\fscy40\t(0,350,\fscx110\fscy110)\t(350,500,\fscx100\fscy100)}" + t)
+        rows.append(r"Dialogue: 1,0:00:00.00," + ass_time(intro) + r",Title,,0,0,0,,{\fad(0,200)\pos(540,1480)\fscx40\fscy40\t(0,350,\fscx110\fscy110)\t(350,500,\fscx100\fscy100)}" + t)
     if screen_texts:
         for s, t0 in zip(scenes, pop_times(scenes, intro)):
             idx = s["image"]
@@ -213,7 +213,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             rows.append(f"Dialogue: 2,{ass_time(t0)},{ass_time(s['end'] - 0.1)},Big,,0,0,0,,{fx}{txt}")
     if end and end > 6:
         o0 = end - 2.6
-        rows.append(f"Dialogue: 3,{ass_time(o0)},{ass_time(end)},Title,,0,0,0,," + r"{\fad(200,300)\pos(540,1180)\fscx40\fscy40\t(0,300,\fscx115\fscy115)\t(300,450,\fscx100\fscy100)}शाबाश!\N{\fs80}सब्सक्राइब करो")
+        rows.append(f"Dialogue: 3,{ass_time(o0)},{ass_time(end)},Title,,0,0,0,," + r"{\fad(200,300)\pos(540,1500)\fscx40\fscy40\t(0,300,\fscx115\fscy115)\t(300,450,\fscx100\fscy100)}शाबाश!\N{\fs80}सब्सक्राइब करो")
     with open(path, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(rows) + "\n")
 
