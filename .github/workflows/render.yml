@@ -44,7 +44,7 @@ jobs:
           else
             cp tests/job.json job.json
           fi
-          python3 -c "import json;j=json.load(open('job.json'));print('job', j.get('job_id'), len(j.get('images',[])), 'images', len(j.get('aligned_words') or []), 'timed words')"
+          python3 -c "import json,render;j=render.normalise_job(json.load(open('job.json')));print('job', j.get('job_id'), len(j.get('images',[])), 'images', len(j.get('lines',[])), 'lines', len(j.get('aligned_words') or []), 'timed words')"
 
       - name: Render
         run: python3 render.py job.json

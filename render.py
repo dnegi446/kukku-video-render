@@ -280,10 +280,25 @@ def contact_sheet(video, scenes, path):
         os.remove(p)
 
 
+def normalise_job(job):
+    """Accept the shape Make sends: lyrics as one text, Kie's raw reply as text."""
+    if not job.get("lines") and job.get("lyrics"):
+        job["lines"] = [l.strip() for l in str(job["lyrics"]).splitlines() if l.strip()]
+    if not job.get("aligned_words") and job.get("kie_timestamps"):
+        raw = job["kie_timestamps"]
+        data = json.loads(raw) if isinstance(raw, str) else raw
+        inner = data.get("data", data)
+        job["aligned_words"] = inner.get("alignedWords") or inner.get("aligned_words") or []
+    if isinstance(job.get("images"), str):
+        job["images"] = [u.strip() for u in job["images"].split(",") if u.strip()]
+    job["max_seconds"] = float(job.get("max_seconds") or 38)
+    return job
+
+
 def main():
     job_path = sys.argv[1] if len(sys.argv) > 1 else "job.json"
     with open(job_path, encoding="utf-8") as f:
-        job = json.load(f)
+        job = normalise_job(json.load(f))
     job_id = re.sub(r"[^A-Za-z0-9_-]", "_", str(job.get("job_id", "test")))[:60]
     os.makedirs("out", exist_ok=True)
     video = f"out/{job_id}.mp4"
