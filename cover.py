@@ -24,11 +24,12 @@ def load_picture(src):
 
 
 def split_lines(text):
-    """At most two lines. Without a marker, the words are split where the halves are most even."""
+    """At most two lines. Without a marker, the words are split where the halves are most even.
+    A marker at the end ("words|") keeps everything on one line."""
     parts = [p.strip() for p in re.split(r"\n|\|", text) if p.strip()]
     if len(parts) > 2:
         parts = [parts[0], " ".join(parts[1:])]
-    if len(parts) == 1 and len(parts[0].split()) > 1:
+    if len(parts) == 1 and not re.search(r"\n|\|", text) and len(parts[0].split()) > 1:
         words = parts[0].split()
         cuts = [(" ".join(words[:i]), " ".join(words[i:])) for i in range(1, len(words))]
         parts = list(min(cuts, key=lambda c: abs(len(c[0]) - len(c[1]))))
