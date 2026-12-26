@@ -3,3 +3,4 @@ work/
 fonts/
 __pycache__/
 models/
+/job.json
