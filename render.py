@@ -265,6 +265,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 # quick replay: pop low on the screen and stay put
                 fx = (r"{\fad(80,80)\pos(540,1600)\fscx10\fscy10"
                       r"\t(0,200,\fscx110\fscy110)\t(200,320,\fscx100\fscy100)}")
+            elif s.get("captions"):
+                # story: settle just under the caption, clear of the characters
+                fx = (r"{\fad(120,150)\move(540,1500,540,440,900,1300)\fscx10\fscy10"
+                      r"\t(0,260,\fscx125\fscy125)\t(260,420,\fscx100\fscy100)\t(900,1300,\fscx45\fscy45)}")
             else:
                 fx = (r"{\fad(120,150)\move(540,1600,860,560,900,1300)\fscx10\fscy10"
                       r"\t(0,260,\fscx125\fscy125)\t(260,420,\fscx100\fscy100)\t(900,1300,\fscx45\fscy45)}")
