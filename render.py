@@ -439,10 +439,20 @@ def main():
     sheet = f"out/{job_id}_check.jpg"
     contact_sheet(video, scenes, sheet)
 
+    cover = None
+    if job.get("cover_text"):
+        try:
+            import cover as cover_maker
+            cover = cover_maker.make_cover(job.get("cover_image") or job["images"][0],
+                                           str(job["cover_text"]), f"out/{job_id}_cover.jpg")
+        except Exception as e:  # a missing cover must not cost us the finished video
+            log(f"cover not made: {e}")
+
     report = {
         "job_id": job_id,
         "video": video,
         "check_image": sheet,
+        "cover": cover,
         "duration": round(real, 2),
         "scenes": [{"start": s["start"], "end": s["end"], "image": s["image"] + 1,
                     "caption": s["caption"]} for s in scenes],

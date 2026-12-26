@@ -16,3 +16,7 @@ If the narration does not match the script, the job fails instead of guessing.
 
 Test jobs: `tests/job.json` is the one that runs, `tests/song_job.json` is a song example.
 Test: edit `tests/job.json` and push.
+
+## Cover (thumbnail)
+
+Add `cover_text` (3 to 4 short words, `|` for a new line) and optionally `cover_image` to the job. `cover.py` puts the words on the top third of the picture and the release gets `<job_id>_cover.jpg` (9:16). The callback carries it as `cover_url`, empty when there is none. A cover problem never stops the video.

@@ -72,6 +72,9 @@ jobs:
           fi
           ls -la models/sherpa-onnx-whisper-small
 
+      - name: Install the picture library for the cover
+        run: python3 -m pip install -q --break-system-packages "pillow==13.0.0" || true
+
       - name: Render
         run: python3 render.py job.json
 
@@ -82,7 +85,8 @@ jobs:
         run: |
           JOB=$(python3 -c "import json;print(json.load(open('out/report.json'))['job_id'])")
           TAG="v-${JOB}-${GITHUB_RUN_ID}"
-          gh release create "$TAG" out/*.mp4 out/*_check.jpg out/report.json \
+          shopt -s nullglob
+          gh release create "$TAG" out/*.mp4 out/*_check.jpg out/*_cover.jpg out/report.json \
             --title "$JOB" --notes "Rendered by run ${GITHUB_RUN_ID}" --latest=false
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
@@ -116,6 +120,8 @@ jobs:
               "video_url": f"https://github.com/{repo}/releases/download/{os.environ['TAG']}/{video}",
               "video_asset_api": api_url(video),
               "check_image_asset_api": api_url(sheet),
+              "cover_url": (f"https://github.com/{repo}/releases/download/{os.environ['TAG']}/"
+                            + os.path.basename(report["cover"])) if report.get("cover") else "",
               "duration": report["duration"],
               "checks": report["checks"],
               "scenes": report["scenes"],
