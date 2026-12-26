@@ -17,6 +17,12 @@ Job JSON keys:
   max_seconds    longest allowed video (default 40)
   callback_url   optional, told when the video is ready (done by the workflow)
 
+Story mode ("mode": "story") uses a spoken narration instead of a song:
+  audio_url      one recording of all the lines (no aligned_words needed)
+  lines          the story lines; a line ending in "?" gets an exact 1 s pause
+  bgm            optional music file in the repo (default assets/bgm/soft_lullaby.mp3)
+  See story.py.
+
 No timing data -> the job fails on purpose. We never guess the timing.
 """
 import difflib
@@ -30,6 +36,8 @@ import urllib.request
 W, H, FPS = 1080, 1920, 25
 XFADE = 0.35          # cross-fade between scenes (seconds)
 FADE_OUT = 2.0        # song fade-out at the end (seconds)
+STORY_MAX = 80.0      # longest allowed story video (seconds)
+STORY_BGM = "assets/bgm/soft_lullaby.mp3"
 FONT_NAME = os.environ.get("KIDS_FONT", "Baloo 2")
 
 
@@ -210,6 +218,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Kids,{FONT_NAME},124,&H00FFFFFF,&H00FFFFFF,&H006A1B9A,&H64000000,-1,0,0,0,100,100,0,0,1,10,5,8,60,60,230,1
+Style: Story,{FONT_NAME},112,&H00FFFFFF,&H00FFFFFF,&H006A1B9A,&H64000000,-1,0,0,0,100,100,0,0,1,10,5,8,60,60,200,1
 Style: Big,{FONT_NAME},300,&H0000E1FF,&H0000E1FF,&H00B4176A,&H80000000,-1,0,0,0,100,100,0,0,1,16,8,5,40,40,40,1
 Style: Title,{FONT_NAME},150,&H00FFFFFF,&H00FFFFFF,&H00D0602A,&H80000000,-1,0,0,0,100,100,0,0,1,12,6,5,60,60,40,1
 
@@ -222,6 +231,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             continue
         # pop-in: grow a little, settle back; fade at both ends
         fx = r"{\fad(180,150)\fscx80\fscy80\t(0,220,\fscx108\fscy108)\t(220,380,\fscx100\fscy100)}"
+        if s.get("captions"):   # story: short captions, each shown while it is spoken
+            starts = [t for t, _ in s["captions"]] + [s["end"]]
+            for (t, part), stop in zip(s["captions"], starts[1:]):
+                part = part.replace("{", "(").replace("}", ")")
+                rows.append(f"Dialogue: 0,{ass_time(t - 0.05)},{ass_time(stop - 0.08)},Story,,0,0,0,,{fx}{part}")
+            continue
         text = s["caption"].replace("\n", " ").replace("{", "(").replace("}", ")")
         rows.append(f"Dialogue: 0,{ass_time(s['start'] + 0.05)},{ass_time(s.get('caption_end', s['end']) - 0.1)},Kids,,0,0,0,,{fx}{text}")
     intro = 1.3 if title else 0.0
@@ -234,6 +249,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             if s.get("nopop"):
                 continue
             idx = s["image"]
+            if s.get("question"):
+                # the child's turn: a big "?" during the pause, never the answer
+                t0 = s["speech_end"]
+                dings.append(t0)
+                rows.append(f"Dialogue: 2,{ass_time(t0)},{ass_time(s['end'])},Big,,0,0,0,,"
+                            r"{\fad(80,80)\pos(540,1500)\fscx20\fscy20\t(0,220,\fscx170\fscy170)\t(220,360,\fscx150\fscy150)}?")
+                continue
             txt = str(screen_texts[idx]).strip() if idx < len(screen_texts) else ""
             if not txt:
                 continue
@@ -259,11 +281,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 def render(job, workdir, out_path):
     os.makedirs(workdir, exist_ok=True)
+    story_mode = job.get("mode") == "story"
     audio = os.path.join(workdir, "song.mp3")
-    log("Downloading song...")
+    log("Downloading narration..." if story_mode else "Downloading song...")
     download(job["audio_url"], audio)
     audio_len = probe_duration(audio)
-    log(f"Song length {audio_len:.2f}s")
+    log(f"Audio length {audio_len:.2f}s")
 
     images = []
     for i, url in enumerate(job["images"]):
@@ -273,9 +296,22 @@ def render(job, workdir, out_path):
     if len(images) != len(job["lines"]):
         fail(f"{len(images)} images but {len(job['lines'])} lyric lines")
 
-    log("Matching scenes to the sung lines...")
-    scenes, end = build_scenes(job, audio_len)
-    scenes = add_recap(scenes)
+    if story_mode:
+        import story
+        log("Matching scenes to the spoken lines...")
+        spoken = os.path.join(workdir, "narration.wav")
+        try:
+            scenes, end = story.prepare(audio, job["lines"], spoken, log)
+        except story.StoryError as e:
+            fail(str(e))
+        audio = spoken
+        bgm = job.get("bgm") or STORY_BGM
+        if not os.path.exists(bgm):
+            fail(f"Background music not found: {bgm}")
+    else:
+        log("Matching scenes to the sung lines...")
+        scenes, end = build_scenes(job, audio_len)
+        scenes = add_recap(scenes)
     for s in scenes:
         log(f"  scene {s['start']:6.2f}-{s['end']:6.2f}s  image {s['image'] + 1}  {s['caption']}")
 
@@ -291,6 +327,8 @@ def render(job, workdir, out_path):
     for s in scenes:
         cmd += ["-loop", "1", "-framerate", str(FPS), "-i", images[s["image"]]]
     cmd += ["-i", audio]
+    if story_mode:
+        cmd += ["-stream_loop", "-1", "-i", bgm]
 
     parts = []
     n = len(scenes)
@@ -317,13 +355,22 @@ def render(job, workdir, out_path):
     parts.append(f"[{last}]ass='{ass_esc}':fontsdir=fonts:shaping=complex[v]")
     fade_start = max(0.0, end - FADE_OUT)
     music = "[a]" if not dings else "[m]"
-    parts.append(f"[{n}:a]atrim=0:{end:.3f},afade=t=out:st={fade_start:.3f}:d={FADE_OUT},asetpts=PTS-STARTPTS{music}")
+    if story_mode:
+        # clear voice in front; the soft music dips while someone is speaking
+        parts.append(f"[{n}:a]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100,aformat=channel_layouts=stereo,asplit[voice][key]")
+        parts.append(f"[{n + 1}:a]atrim=0:{end:.3f},asetpts=PTS-STARTPTS,aresample=44100,"
+                     f"aformat=channel_layouts=stereo,loudnorm=I=-31:TP=-9,aresample=44100[bed]")
+        parts.append("[bed][key]sidechaincompress=threshold=0.03:ratio=3:attack=80:release=500[soft]")
+        parts.append(f"[voice][soft]amix=inputs=2:duration=first:normalize=0,"
+                     f"afade=t=out:st={fade_start:.3f}:d={FADE_OUT}{music}")
+    else:
+        parts.append(f"[{n}:a]atrim=0:{end:.3f},afade=t=out:st={fade_start:.3f}:d={FADE_OUT},asetpts=PTS-STARTPTS{music}")
     if dings:
         labels = []
         for i, t0 in enumerate(dings):
             ms = int(t0 * 1000)
             parts.append(f"sine=frequency=1568:duration=0.22:sample_rate=44100,"
-                         f"afade=t=out:st=0.03:d=0.19,volume=0.45,adelay={ms}|{ms},aformat=channel_layouts=stereo[d{i}]")
+                         f"afade=t=out:st=0.03:d=0.19,volume={0.25 if story_mode else 0.45},adelay={ms}|{ms},aformat=channel_layouts=stereo[d{i}]")
             labels.append(f"[d{i}]")
         parts.append(f"[m]{''.join(labels)}amix=inputs={len(labels) + 1}:duration=first:normalize=0[a]")
 
@@ -369,6 +416,8 @@ def normalise_job(job):
         job["aligned_words"] = inner.get("alignedWords") or inner.get("aligned_words") or []
     if isinstance(job.get("images"), str):
         job["images"] = [u.strip() for u in job["images"].split(",") if u.strip()]
+    if job.get("mode") == "story":
+        job["max_seconds"] = STORY_MAX
     job["max_seconds"] = float(job.get("max_seconds") or 38)
     return job
 

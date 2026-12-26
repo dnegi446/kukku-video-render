@@ -46,6 +46,32 @@ jobs:
           fi
           python3 -c "import json,render;j=render.normalise_job(json.load(open('job.json')));print('job', j.get('job_id'), len(j.get('images',[])), 'images', len(j.get('lines',[])), 'lines', len(j.get('aligned_words') or []), 'timed words')"
 
+      # Only for story videos: a small offline speech model that finds where each line is spoken
+      - name: Is this a story?
+        id: kind
+        run: python3 -c "import json;print('mode=' + ('story' if json.load(open('job.json')).get('mode') == 'story' else 'song'))" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the speech model between runs
+        if: steps.kind.outputs.mode == 'story'
+        id: model
+        uses: actions/cache@v4
+        with:
+          path: models/sherpa-onnx-whisper-small
+          key: sherpa-onnx-whisper-small-int8-v1
+
+      - name: Install the speech model
+        if: steps.kind.outputs.mode == 'story'
+        env:
+          CACHED: ${{ steps.model.outputs.cache-hit }}
+        run: |
+          python3 -m pip install -q --break-system-packages "sherpa-onnx==2.0.4" "numpy>=2,<3"
+          if [ "$CACHED" != "true" ]; then
+            mkdir -p models
+            curl -fsSL --retry 3 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-small.tar.bz2 |
+              tar xj -C models sherpa-onnx-whisper-small/small-encoder.int8.onnx sherpa-onnx-whisper-small/small-decoder.int8.onnx sherpa-onnx-whisper-small/small-tokens.txt
+          fi
+          ls -la models/sherpa-onnx-whisper-small
+
       - name: Render
         run: python3 render.py job.json
 
