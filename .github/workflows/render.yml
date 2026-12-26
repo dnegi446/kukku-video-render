@@ -35,12 +35,12 @@ jobs:
           ffmpeg -hide_banner -version | head -1
 
       - name: Write the job
-        env:
-          PAYLOAD: ${{ toJson(github.event.client_payload) }}
-          EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = "repository_dispatch" ]; then
-            printf '%s' "$PAYLOAD" > job.json
+          # Read from the event file: values passed through env are printed in the public log
+          if [ "$GITHUB_EVENT_NAME" = "repository_dispatch" ]; then
+            CB=$(jq -r '.client_payload.callback_url // empty' "$GITHUB_EVENT_PATH")
+            if [ -n "$CB" ]; then echo "::add-mask::$CB"; fi
+            jq '.client_payload' "$GITHUB_EVENT_PATH" > job.json
           else
             cp tests/job.json job.json
           fi
