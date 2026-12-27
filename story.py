@@ -19,6 +19,7 @@ FRAME = 0.02             # loudness is measured in steps this long (seconds)
 MIN_GAP = 0.20           # a silence this long can separate two pieces
 MIN_LINE_MATCH = 0.45    # every line must match at least this well
 MIN_MEAN_MATCH = 0.60    # and all lines together at least this well
+PAUSE_BONUS = 15         # letters of match that one second of silence is worth between lines
 QUESTION_PAUSE = 1.0     # silence between a question and its answer
 EDGE = 0.05              # natural room kept on both sides of the inserted pause
 LEAD_IN = 0.3            # picture before the first word
@@ -36,7 +37,7 @@ def norm(text):
     """Only the Hindi letters, without the marks the speech model mixes up."""
     text = re.sub(r"[^\u0900-\u097F]", "", text)
     text = re.sub("[\u0901\u0902\u093c\u0964\u0965]", "", text)
-    return re.sub(r"(.)\1{2,}", r"\1", text)      # "गगगगग" is the model stuttering
+    return re.sub(r"(.{1,8}?)\1{2,}", r"\1", text)      # "गगगगग", "आँदआँदआँद": the model stutters
 
 
 def load_audio(path, rate):
@@ -112,9 +113,12 @@ def listen(pieces):
 
 # ----------------------------------------------------------------- matching ---
 
-def match_lines(heard, lines):
+def match_lines(heard, lines, pauses):
     """Give every line a run of neighbouring pieces, in order, so the total match is best.
 
+    The storyteller pauses longer between lines than inside a line, so a long pause
+    (pauses[i] = seconds of silence after piece i) counts a little too. That decides
+    the cut when a piece was heard badly.
     Returns [(first_piece, after_last_piece, score)] per line.
     """
     heard = [norm(t) for t in heard]
@@ -126,10 +130,13 @@ def match_lines(heard, lines):
     def score(i, j, l):
         return difflib.SequenceMatcher(None, "".join(heard[i:j]), want[l], autojunk=False).ratio()
 
+    def pause(j):
+        return PAUSE_BONUS * min(1.0, pauses[j - 1]) if j < n else 0.0
+
     best = {(0, 0): (0.0, None)}
     for l in range(k):
         for j in range(l + 1, n + 1):
-            options = [(best[(l, i)][0] + score(i, j, l) * len(want[l]), i)
+            options = [(best[(l, i)][0] + score(i, j, l) * len(want[l]) + pause(j), i)
                        for i in range(l, j) if (l, i) in best]
             if options:
                 best[(l + 1, j)] = max(options)
@@ -197,7 +204,7 @@ def prepare(narration, lines, out_wav, log=print):
     gaps, first, last = find_silences(ear, 16000)
     edges = [0.0] + [(a + b) / 2 for a, b in gaps] + [length]
     heard = listen([ear[int(a * 16000):int(b * 16000)] for a, b in zip(edges, edges[1:])])
-    runs = match_lines(heard, lines)
+    runs = match_lines(heard, lines, [b - a for a, b in gaps])
 
     # pieces of the finished narration; every question gets its exact pause
     voice = load_audio(narration, SR)
